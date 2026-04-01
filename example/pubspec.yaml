@@ -1,0 +1,31 @@
+name: example
+description: "Generic Shader Widget Demo App"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  romantic_shader_widget:
+    path: ../
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  shaders:    
+    - assets/generated_shaders/2d_cloud.frag
+    - assets/generated_shaders/fractal_thing.frag
+    - assets/generated_shaders/liquid_glass.frag
+  assets:
+    - assets/generated_properties/
+    - assets/textures/

@@ -1,0 +1,37 @@
+{
+  "cloudalpha": {
+    "defaultValue": 8.0,
+    "min": 0.0,
+    "max": 20.0
+  },
+  "cloudcover": {
+    "defaultValue": 0.2,
+    "min": 0.0,
+    "max": 1.0
+  },
+  "clouddark": {
+    "defaultValue": 0.5,
+    "min": 0.0,
+    "max": 2.0
+  },
+  "cloudlight": {
+    "defaultValue": 0.3,
+    "min": 0.0,
+    "max": 1.2
+  },
+  "cloudscale": {
+    "defaultValue": 1.1,
+    "min": 0.1,
+    "max": 6.0
+  },
+  "skytint": {
+    "defaultValue": 0.5,
+    "min": 0.0,
+    "max": 2.0
+  },
+  "speed": {
+    "defaultValue": 0.03,
+    "min": 0.001,
+    "max": 0.2
+  }
+}
