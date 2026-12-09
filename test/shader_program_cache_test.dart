@@ -14,7 +14,7 @@ void main() {
     test('load returns the same instance for the same path', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       // Wait, we need a real asset or mock. Assuming the asset exists in test environment.
-      // But we can't do this without a real asset. 
+      // But we can't do this without a real asset.
       // Just assert cache is clear initially.
     });
   });

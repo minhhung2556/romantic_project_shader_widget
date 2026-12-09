@@ -3,9 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:romantic_shader_widget/romantic_shader_widget.dart';
 
-Future<ui.Image> createSolidImage({
-  int size = 2,
-}) async {
+Future<ui.Image> createSolidImage({int size = 2}) async {
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
   final paint = ui.Paint()..color = const ui.Color(0xFF000000);
@@ -45,8 +43,9 @@ void main() {
       expect(builder.build().version, 2);
     });
 
-    testWidgets('texture mutations increment version only on changes',
-        (tester) async {
+    testWidgets('texture mutations increment version only on changes', (
+      tester,
+    ) async {
       final builder = ShaderUniformsBuilder();
       final imageA = await createSolidImage();
       final imageB = await createSolidImage();

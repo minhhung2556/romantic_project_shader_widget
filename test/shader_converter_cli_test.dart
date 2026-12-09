@@ -77,12 +77,7 @@ void main() {
       final err = StringBuffer();
 
       final result = await runShaderConverterCli(
-        const [
-          '--input',
-          '/path/does/not/exist.glsl',
-          '--output-dir',
-          'out',
-        ],
+        const ['--input', '/path/does/not/exist.glsl', '--output-dir', 'out'],
         out: out,
         err: err,
       );
@@ -148,12 +143,7 @@ void main() {
       final out = StringBuffer();
       final err = StringBuffer();
       final result = await runShaderConverterCli(
-        [
-          '--input',
-          tempDir.path,
-          '--output-dir',
-          '${tempDir.path}/generated',
-        ],
+        ['--input', tempDir.path, '--output-dir', '${tempDir.path}/generated'],
         out: out,
         err: err,
       );
@@ -228,12 +218,7 @@ void main() {
       final out = StringBuffer();
       final err = StringBuffer();
       final result = await runShaderConverterCli(
-        [
-          '--input',
-          sourceFile.path,
-          '--output-dir',
-          outDir.path,
-        ],
+        ['--input', sourceFile.path, '--output-dir', outDir.path],
         out: out,
         err: err,
       );
