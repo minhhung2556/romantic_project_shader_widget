@@ -894,7 +894,7 @@ Zoom: Scroll or pinch to zoom in/out''',
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Generic Shader Widget Demo App'),
+        title: const Text('Romantic Shader Widget Demo'),
         backgroundColor: Colors.black87,
         foregroundColor: Colors.white,
       ),
