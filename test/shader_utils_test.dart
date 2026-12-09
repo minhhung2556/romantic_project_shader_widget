@@ -14,16 +14,24 @@ uniform sampler2D overlayTexture;
       final bindings = parseShaderUniforms(shader);
 
       expect(bindings.floatBindings.length, 2);
-      expect(bindings.floatBindings[0],
-          const UniformBinding(name: 'iTime', index: 0));
-      expect(bindings.floatBindings[1],
-          const UniformBinding(name: 'iResolutionX', index: 1));
+      expect(
+        bindings.floatBindings[0],
+        const UniformBinding(name: 'iTime', index: 0),
+      );
+      expect(
+        bindings.floatBindings[1],
+        const UniformBinding(name: 'iResolutionX', index: 1),
+      );
 
       expect(bindings.sampler2DBindings.length, 2);
-      expect(bindings.sampler2DBindings[0],
-          const UniformBinding(name: 'backgroundTexture', index: 0));
-      expect(bindings.sampler2DBindings[1],
-          const UniformBinding(name: 'overlayTexture', index: 1));
+      expect(
+        bindings.sampler2DBindings[0],
+        const UniformBinding(name: 'backgroundTexture', index: 0),
+      );
+      expect(
+        bindings.sampler2DBindings[1],
+        const UniformBinding(name: 'overlayTexture', index: 1),
+      );
     });
 
     test('returns empty bindings when no supported uniforms exist', () {
@@ -65,10 +73,7 @@ vec4 main(vec2 fragCoord) {
     });
 
     test('throws format exception on empty shader source', () {
-      expect(
-        () => parseShaderUniforms(''),
-        throwsA(isA<FormatException>()),
-      );
+      expect(() => parseShaderUniforms(''), throwsA(isA<FormatException>()));
     });
 
     test('uses properties json order to assign float/sampler indices', () {

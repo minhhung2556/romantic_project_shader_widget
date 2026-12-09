@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:example/utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:romantic_shader_widget/romantic_shader_widget.dart';
 
 const Map<String, String> _availableShaders = {
@@ -776,29 +776,6 @@ Zoom: Scroll or pinch to zoom in/out''',
               child: RomanticShaderWidget(
                 shaderAssetPath: _selectedShaderAssetPath,
                 uniforms: _buildShaderUniforms(),
-                child: _showOverlayChild
-                    ? Align(
-                        alignment: Alignment.topLeft,
-                        child: Container(
-                          margin: const EdgeInsets.all(12),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'Overlay child active',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      )
-                    : null,
                 fallbackColor: _selectedFallbackColor,
                 enableGestureControls: _enableGestureControls,
                 onGestureUpdate: (
@@ -827,6 +804,29 @@ Zoom: Scroll or pinch to zoom in/out''',
                 adaptiveFrameBudget: _adaptiveFrameBudget,
                 adaptiveMinRenderScale: _adaptiveMinRenderScale,
                 adaptiveAdjustmentInterval: _adaptiveAdjustmentInterval,
+                child: _showOverlayChild
+                    ? Align(
+                        alignment: Alignment.topLeft,
+                        child: Container(
+                          margin: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'Overlay child active',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      )
+                    : null,
               ),
             ),
     );
@@ -894,7 +894,7 @@ Zoom: Scroll or pinch to zoom in/out''',
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Generic Shader Widget Demo App'),
+        title: const Text('Romantic Shader Widget Demo'),
         backgroundColor: Colors.black87,
         foregroundColor: Colors.white,
       ),

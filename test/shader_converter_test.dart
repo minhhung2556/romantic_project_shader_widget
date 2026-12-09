@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:romantic_shader_widget/utils/shader_converter.dart';
+
 import 'dart:convert';
 
 void main() {
@@ -19,8 +20,10 @@ void mainImage(out vec4 color, in vec2 fragCoord) {
       final output = ShaderConverter().convert(source);
 
       expect(output.hasErrors, isFalse);
-      expect(output.shaderSource,
-          contains('#include <flutter/runtime_effect.glsl>'));
+      expect(
+        output.shaderSource,
+        contains('#include <flutter/runtime_effect.glsl>'),
+      );
       expect(output.shaderSource, contains('precision highp float;'));
       expect(output.shaderSource, contains('out vec4 fragColor;'));
       expect(output.shaderSource, contains('void main()'));
@@ -78,8 +81,10 @@ void main() {
 
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, contains('texture(iChannel0, uv)'));
-      expect(output.shaderSource,
-          isNot(contains('texture(iChannel0, uv, -99.0)')));
+      expect(
+        output.shaderSource,
+        isNot(contains('texture(iChannel0, uv, -99.0)')),
+      );
     });
 
     test('injects multiple iChannel uniforms in sorted order', () {
@@ -115,16 +120,16 @@ void main() {
 
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, contains('_rswFragCoord().xy'));
-      expect(output.shaderSource,
-          contains('return vec2(fc.x, iResolutionY - fc.y);'));
+      expect(
+        output.shaderSource,
+        contains('return vec2(fc.x, iResolutionY - fc.y);'),
+      );
       expect(output.shaderSource, contains('fragColor = vec4'));
       expect(output.shaderSource, isNot(contains('gl_FragCoord')));
       expect(output.shaderSource, isNot(contains('gl_FragColor')));
     });
 
-    test(
-        'replaces iChannelResolution references for Flutter float resolution uniforms',
-        () {
+    test('replaces iChannelResolution references for Flutter float resolution uniforms', () {
       const source = '''
 void main() {
   vec2 uv = FlutterFragCoord().xy / iChannelResolution[0].xy;
@@ -139,9 +144,10 @@ void main() {
       expect(output.shaderSource, isNot(contains('iChannelResolution[0].xy')));
     });
 
-    test('removes iChannelResolution declarations and rewrites all swizzles',
-        () {
-      const source = '''
+    test(
+      'removes iChannelResolution declarations and rewrites all swizzles',
+      () {
+        const source = '''
 uniform vec3 iChannelResolution[4];
 
 void main() {
@@ -152,23 +158,30 @@ void main() {
 }
 ''';
 
-      final output = ShaderConverter().convert(source);
+        final output = ShaderConverter().convert(source);
 
-      expect(output.hasErrors, isFalse);
-      expect(output.shaderSource,
-          isNot(contains('uniform vec3 iChannelResolution[4];')));
-      expect(output.shaderSource,
-          contains('vec3 ch0 = vec3(iResolutionX, iResolutionY, 1.0);'));
-      expect(output.shaderSource, contains('float w = iResolutionX;'));
-      expect(
-          output.shaderSource, contains('vec2 uv = vec2(iResolutionY, 1.0);'));
-      expect(output.shaderSource, isNot(contains('iChannelResolution')));
-    });
+        expect(output.hasErrors, isFalse);
+        expect(
+          output.shaderSource,
+          isNot(contains('uniform vec3 iChannelResolution[4];')),
+        );
+        expect(
+          output.shaderSource,
+          contains('vec3 ch0 = vec3(iResolutionX, iResolutionY, 1.0);'),
+        );
+        expect(output.shaderSource, contains('float w = iResolutionX;'));
+        expect(
+          output.shaderSource,
+          contains('vec2 uv = vec2(iResolutionY, 1.0);'),
+        );
+        expect(output.shaderSource, isNot(contains('iChannelResolution')));
+      },
+    );
 
     test(
-        'rewrites generic vec array uniform names, not only iChannelResolution',
-        () {
-      const source = '''
+      'rewrites generic vec array uniform names, not only iChannelResolution',
+      () {
+        const source = '''
 uniform vec3 uResArray[4];
 
 void main() {
@@ -179,18 +192,25 @@ void main() {
 }
 ''';
 
-      final output = ShaderConverter().convert(source);
+        final output = ShaderConverter().convert(source);
 
-      expect(output.hasErrors, isFalse);
-      expect(
-          output.shaderSource, isNot(contains('uniform vec3 uResArray[4];')));
-      expect(output.shaderSource,
-          contains('vec3 a = vec3(iResolutionX, iResolutionY, 1.0);'));
-      expect(output.shaderSource,
-          contains('vec2 b = vec2(iResolutionX, iResolutionY);'));
-      expect(output.shaderSource, contains('float c = 1.0;'));
-      expect(output.shaderSource, isNot(contains('uResArray')));
-    });
+        expect(output.hasErrors, isFalse);
+        expect(
+          output.shaderSource,
+          isNot(contains('uniform vec3 uResArray[4];')),
+        );
+        expect(
+          output.shaderSource,
+          contains('vec3 a = vec3(iResolutionX, iResolutionY, 1.0);'),
+        );
+        expect(
+          output.shaderSource,
+          contains('vec2 b = vec2(iResolutionX, iResolutionY);'),
+        );
+        expect(output.shaderSource, contains('float c = 1.0;'));
+        expect(output.shaderSource, isNot(contains('uResArray')));
+      },
+    );
 
     test('keeps existing main function without adding wrapper', () {
       const source = '''
@@ -203,14 +223,17 @@ void main() {
       final output = ShaderConverter().convert(source);
 
       expect(output.hasErrors, isFalse);
-      expect(output.shaderSource,
-          isNot(contains('mainImage(fragColor, fragCoord);')));
+      expect(
+        output.shaderSource,
+        isNot(contains('mainImage(fragColor, fragCoord);')),
+      );
       expect(output.shaderSource, contains('void main()'));
     });
 
-    test('rewrites iResolution and iMouse usage to converter float uniforms',
-        () {
-      const source = '''
+    test(
+      'rewrites iResolution and iMouse usage to converter float uniforms',
+      () {
+        const source = '''
 uniform vec3 iResolution;
 uniform vec4 iMouse;
 
@@ -220,14 +243,21 @@ void mainImage(out vec4 color, in vec2 fragCoord) {
 }
 ''';
 
-      final output = ShaderConverter().convert(source);
+        final output = ShaderConverter().convert(source);
 
-      expect(output.hasErrors, isFalse);
-      expect(output.shaderSource, contains('vec2(iResolutionX, iResolutionY)'));
-      expect(output.shaderSource, contains('iMouseX'));
-      expect(output.shaderSource, isNot(contains('uniform vec3 iResolution;')));
-      expect(output.shaderSource, isNot(contains('uniform vec4 iMouse;')));
-    });
+        expect(output.hasErrors, isFalse);
+        expect(
+          output.shaderSource,
+          contains('vec2(iResolutionX, iResolutionY)'),
+        );
+        expect(output.shaderSource, contains('iMouseX'));
+        expect(
+          output.shaderSource,
+          isNot(contains('uniform vec3 iResolution;')),
+        );
+        expect(output.shaderSource, isNot(contains('uniform vec4 iMouse;')));
+      },
+    );
 
     test('rewrites iResolution and iMouse z/w swizzles to safe fallbacks', () {
       const source = '''
@@ -263,8 +293,10 @@ void main() {
       expect(output.shaderSource, isNot(contains('iDate.w')));
       expect(output.shaderSource, isNot(contains('iDate;')));
       expect(output.shaderSource, contains('float t = iTime;'));
-      expect(output.shaderSource,
-          contains('vec4 d = vec4(0.0, 0.0, 0.0, iTime);'));
+      expect(
+        output.shaderSource,
+        contains('vec4 d = vec4(0.0, 0.0, 0.0, iTime);'),
+      );
     });
 
     test('strips commented Shadertoy header declarations safely', () {
@@ -287,12 +319,16 @@ void main() {
       final output = ShaderConverter().convert(source);
 
       expect(output.hasErrors, isFalse);
-      expect(output.shaderSource,
-          isNot(contains('uniform vec3      iResolution;')));
+      expect(
+        output.shaderSource,
+        isNot(contains('uniform vec3      iResolution;')),
+      );
       expect(output.shaderSource, isNot(contains('uniform vec4      iMouse;')));
       expect(output.shaderSource, isNot(contains('uniform vec4      iDate;')));
-      expect(output.shaderSource,
-          isNot(contains('uniform samplerXX iChannel0..3;')));
+      expect(
+        output.shaderSource,
+        isNot(contains('uniform samplerXX iChannel0..3;')),
+      );
       expect(output.shaderSource, contains('uniform sampler2D iChannel0;'));
       expect(output.shaderSource, contains('uniform sampler2D iChannel1;'));
       expect(output.shaderSource, contains('uniform sampler2D iChannel2;'));
@@ -319,7 +355,9 @@ void main() {
       expect(output.shaderSource, isNot(contains('uniform int iFrame;')));
       expect(output.shaderSource, isNot(contains('iFrame')));
       expect(
-          output.shaderSource, contains('float f = float(int(iTime * 60.0));'));
+        output.shaderSource,
+        contains('float f = float(int(iTime * 60.0));'),
+      );
     });
 
     test('removes Shadertoy default runtime uniforms from output', () {
@@ -343,8 +381,14 @@ void main() {
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, isNot(contains('uniform float iTimeDelta;')));
       expect(output.shaderSource, isNot(contains('uniform float iFrameRate;')));
-      expect(output.shaderSource, isNot(contains('uniform float iSampleRate;')));
-      expect(output.shaderSource, isNot(contains('uniform float iChannelTime')));
+      expect(
+        output.shaderSource,
+        isNot(contains('uniform float iSampleRate;')),
+      );
+      expect(
+        output.shaderSource,
+        isNot(contains('uniform float iChannelTime')),
+      );
 
       expect(output.shaderSource, contains('float dt = (1.0 / 60.0);'));
       expect(output.shaderSource, contains('float fps = 60.0;'));
@@ -373,14 +417,8 @@ void main() {
             .length,
         1,
       );
-      expect(
-        RegExp(r'precision highp float;').allMatches(shader).length,
-        1,
-      );
-      expect(
-        RegExp(r'out vec4 fragColor;').allMatches(shader).length,
-        1,
-      );
+      expect(RegExp(r'precision highp float;').allMatches(shader).length, 1);
+      expect(RegExp(r'out vec4 fragColor;').allMatches(shader).length, 1);
     });
 
     test('errors when no main and no mainImage entrypoint exist', () {
@@ -394,9 +432,11 @@ float helper(float x) {
 
       expect(output.hasErrors, isTrue);
       expect(
-        output.issues.any((issue) =>
-            issue.isError &&
-            issue.message.contains('Missing main() or mainImage()')),
+        output.issues.any(
+          (issue) =>
+              issue.isError &&
+              issue.message.contains('Missing main() or mainImage()'),
+        ),
         isTrue,
       );
     });
@@ -419,8 +459,9 @@ void main() {
       final output = ShaderConverter().convert(source);
       expect(output.hasErrors, isTrue);
       expect(
-        output.issues
-            .any((issue) => issue.isError && issue.message.contains('varying')),
+        output.issues.any(
+          (issue) => issue.isError && issue.message.contains('varying'),
+        ),
         isTrue,
       );
     });
@@ -436,7 +477,10 @@ void main() {
       final output = ShaderConverter().convert(source);
 
       expect(output.hasErrors, isFalse);
-      expect(output.shaderSource, contains('texture(iChannel0, vec2((uv).x, 1.0 - (uv).y))'));
+      expect(
+        output.shaderSource,
+        contains('texture(iChannel0, vec2((uv).x, 1.0 - (uv).y))'),
+      );
       expect(output.shaderSource, isNot(contains('textureLod(')));
     });
 
@@ -459,7 +503,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, contains('uniform sampler2D iChannel0;'));
       expect(output.shaderSource, isNot(contains('textureLod(')));
-      expect(output.shaderSource, contains('texture(iChannel0, vec2((uv).x, 1.0 - (uv).y))'));
+      expect(
+        output.shaderSource,
+        contains('texture(iChannel0, vec2((uv).x, 1.0 - (uv).y))'),
+      );
     });
 
     test('rewrites texelFetch to normalized texture sampling fallback', () {
@@ -476,29 +523,34 @@ void main() {
       expect(
         output.shaderSource,
         contains(
-            'texture(iChannel0, vec2(((vec2(uv) + 0.5) / vec2(iResolutionX, iResolutionY)).x, 1.0 - ((vec2(uv) + 0.5) / vec2(iResolutionX, iResolutionY)).y))'),
+          'texture(iChannel0, vec2(((vec2(uv) + 0.5) / vec2(iResolutionX, iResolutionY)).x, 1.0 - ((vec2(uv) + 0.5) / vec2(iResolutionX, iResolutionY)).y))',
+        ),
       );
       expect(output.shaderSource, isNot(contains('texelFetch(')));
     });
 
-    test('rewrites texelFetch bitmask coords using inferred power-of-two size',
-        () {
-      const source = '''
+    test(
+      'rewrites texelFetch bitmask coords using inferred power-of-two size',
+      () {
+        const source = '''
 void main() {
   ivec2 uv = ivec2(10, 12);
   fragColor = vec4(texelFetch(iChannel0, (uv + ivec2(1, 0)) & 255, 0).xyz, 1.0);
 }
 ''';
 
-      final output = ShaderConverter().convert(source);
+        final output = ShaderConverter().convert(source);
 
-      expect(output.hasErrors, isFalse);
-      expect(
-        output.shaderSource,
-        contains('texture(iChannel0, vec2(((vec2(uv + ivec2(1, 0)) + 0.5) / 256.0).x, 1.0 - ((vec2(uv + ivec2(1, 0)) + 0.5) / 256.0).y))'),
-      );
-      expect(output.shaderSource, isNot(contains('texelFetch(')));
-    });
+        expect(output.hasErrors, isFalse);
+        expect(
+          output.shaderSource,
+          contains(
+            'texture(iChannel0, vec2(((vec2(uv + ivec2(1, 0)) + 0.5) / 256.0).x, 1.0 - ((vec2(uv + ivec2(1, 0)) + 0.5) / 256.0).y))',
+          ),
+        );
+        expect(output.shaderSource, isNot(contains('texelFetch(')));
+      },
+    );
 
     test('rewrites tanh calls to exp-based fallback', () {
       const source = '''
@@ -551,11 +603,17 @@ void main() {
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, isNot(contains('for(float')));
       expect(
-          output.shaderSource, contains('for(int i = 0; i < int(10.0); i++)'));
+        output.shaderSource,
+        contains('for(int i = 0; i < int(10.0); i++)'),
+      );
       expect(
-          output.shaderSource, contains('for(int j = 0; j < int(4.0); j++)'));
+        output.shaderSource,
+        contains('for(int j = 0; j < int(4.0); j++)'),
+      );
       expect(
-          output.shaderSource, contains('float f = 2.0 * pow(1.5, float(j));'));
+        output.shaderSource,
+        contains('float f = 2.0 * pow(1.5, float(j));'),
+      );
     });
 
     test('rewrites no-brace dual-float loop to web-safe block loop', () {
@@ -573,9 +631,13 @@ void main() {
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, isNot(contains('for(float j = 0.0, f =')));
       expect(
-          output.shaderSource, contains('for(int j = 0; j < int(8.0); j++)'));
+        output.shaderSource,
+        contains('for(int j = 0; j < int(8.0); j++)'),
+      );
       expect(
-          output.shaderSource, contains('float f = 5.0 * pow(1.8, float(j));'));
+        output.shaderSource,
+        contains('float f = 5.0 * pow(1.8, float(j));'),
+      );
     });
 
     test('rewrites sampler2D function parameters for web compatibility', () {
@@ -596,15 +658,21 @@ void main() {
       expect(output.hasErrors, isFalse);
       expect(output.shaderSource, isNot(contains('sampler2D sam')));
       expect(
-          output.shaderSource, contains('vec3 TexCube(in vec3 p, in vec3 n)'));
+        output.shaderSource,
+        contains('vec3 TexCube(in vec3 p, in vec3 n)'),
+      );
       expect(output.shaderSource, isNot(contains('TexCube(iChannel0,')));
       expect(output.shaderSource, contains('TexCube(vec3(1.0), vec3(1.0))'));
-      expect(output.shaderSource, contains('texture(iChannel0, vec2((p.yz).x, 1.0 - (p.yz).y))'));
+      expect(
+        output.shaderSource,
+        contains('texture(iChannel0, vec2((p.yz).x, 1.0 - (p.yz).y))'),
+      );
     });
 
-    test('rewrites compact mat2(a,b,vec2) constructor for parser compatibility',
-        () {
-      const source = '''
+    test(
+      'rewrites compact mat2(a,b,vec2) constructor for parser compatibility',
+      () {
+        const source = '''
 void mainImage(out vec4 O, vec2 F)
 {
   float i = .2;
@@ -615,16 +683,18 @@ void mainImage(out vec4 O, vec2 F)
 }
 ''';
 
-      final output = ShaderConverter().convert(source);
+        final output = ShaderConverter().convert(source);
 
-      expect(output.hasErrors, isFalse);
-      expect(output.shaderSource, isNot(contains('mat2(1, 1, d /')));
-      expect(
-        output.shaderSource,
-        contains(
-            'mat2(1.0, 1.0, (d / (.1 + i / dot(b, b))).x, (d / (.1 + i / dot(b, b))).y)'),
-      );
-    });
+        expect(output.hasErrors, isFalse);
+        expect(output.shaderSource, isNot(contains('mat2(1, 1, d /')));
+        expect(
+          output.shaderSource,
+          contains(
+            'mat2(1.0, 1.0, (d / (.1 + i / dot(b, b))).x, (d / (.1 + i / dot(b, b))).y)',
+          ),
+        );
+      },
+    );
 
     test('rewrites compact mat2(vec4-expression) constructor', () {
       const source = '''
@@ -644,7 +714,8 @@ void mainImage(out vec4 O, vec2 F)
       expect(
         output.shaderSource,
         contains(
-            'mat2((cos(vec4(0, 1, 2, 3))).x, (cos(vec4(0, 1, 2, 3))).y, (cos(vec4(0, 1, 2, 3))).z, (cos(vec4(0, 1, 2, 3))).w)'),
+          'mat2((cos(vec4(0, 1, 2, 3))).x, (cos(vec4(0, 1, 2, 3))).y, (cos(vec4(0, 1, 2, 3))).z, (cos(vec4(0, 1, 2, 3))).w)',
+        ),
       );
     });
 
@@ -714,9 +785,10 @@ void main() {
       expect(output.shaderSource, contains('w += 1.+sin(v);'));
     });
 
-    test('generates flat float-only properties with const defaults preserved',
-        () {
-      const source = '''
+    test(
+      'generates flat float-only properties with const defaults preserved',
+      () {
+        const source = '''
 const float speed = 0.03;
 uniform float intensity;
 void main() {
@@ -726,22 +798,23 @@ void main() {
 }
 ''';
 
-      final output = ShaderConverter().convert(source);
-      final propertiesJson =
-          jsonDecode(output.propertiesJson()) as Map<String, dynamic>;
+        final output = ShaderConverter().convert(source);
+        final propertiesJson =
+            jsonDecode(output.propertiesJson()) as Map<String, dynamic>;
 
-      expect(output.hasErrors, isFalse);
-      expect(propertiesJson.containsKey('speed'), isTrue);
-      expect(propertiesJson.containsKey('intensity'), isTrue);
-      expect(propertiesJson.containsKey('inputTexture'), isTrue);
-      expect(propertiesJson['inputTexture'], {'type': 'sampler2D'});
+        expect(output.hasErrors, isFalse);
+        expect(propertiesJson.containsKey('speed'), isTrue);
+        expect(propertiesJson.containsKey('intensity'), isTrue);
+        expect(propertiesJson.containsKey('inputTexture'), isTrue);
+        expect(propertiesJson['inputTexture'], {'type': 'sampler2D'});
 
-      final speed = propertiesJson['speed'] as Map<String, dynamic>;
-      expect(speed['defaultValue'], 0.03);
+        final speed = propertiesJson['speed'] as Map<String, dynamic>;
+        expect(speed['defaultValue'], 0.03);
 
-      final intensity = propertiesJson['intensity'] as Map<String, dynamic>;
-      expect(intensity['defaultValue'], 1.0);
-    });
+        final intensity = propertiesJson['intensity'] as Map<String, dynamic>;
+        expect(intensity['defaultValue'], 1.0);
+      },
+    );
 
     test('exports expanded iChannel placeholders as sampler properties', () {
       const source = '''

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:romantic_shader_widget/romantic_shader_widget.dart';
 
@@ -19,8 +19,9 @@ void main() {
   }
 
   group('RomanticShaderWidget critical paths', () {
-    testWidgets('renders fallback color when shader cannot be loaded',
-        (tester) async {
+    testWidgets('renders fallback color when shader cannot be loaded', (
+      tester,
+    ) async {
       const fallbackColor = Colors.red;
 
       await tester.pumpWidget(
@@ -35,10 +36,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      final fallbackContainer =
-          tester.widgetList<Container>(find.byType(Container)).firstWhere(
-                (container) => container.color == fallbackColor,
-              );
+      final fallbackContainer = tester
+          .widgetList<Container>(find.byType(Container))
+          .firstWhere((container) => container.color == fallbackColor);
       final exceptions = takeAllExceptions(tester);
 
       expect(fallbackContainer.color, fallbackColor);
@@ -46,8 +46,9 @@ void main() {
       expect(exceptions.first.toString(), contains('not found'));
     });
 
-    testWidgets('keeps child hidden when shader is unavailable',
-        (tester) async {
+    testWidgets('keeps child hidden when shader is unavailable', (
+      tester,
+    ) async {
       const childText = 'Overlay child';
 
       await tester.pumpWidget(
@@ -69,8 +70,9 @@ void main() {
       expect(exceptions.first.toString(), contains('not found'));
     });
 
-    testWidgets('dispose during async shader load does not throw',
-        (tester) async {
+    testWidgets('dispose during async shader load does not throw', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           const RomanticShaderWidget(
@@ -90,8 +92,9 @@ void main() {
       expect(exceptions.first.toString(), contains('not found'));
     });
 
-    testWidgets('accepts performance tuning options without crashing',
-        (tester) async {
+    testWidgets('accepts performance tuning options without crashing', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestApp(
           const RomanticShaderWidget(
