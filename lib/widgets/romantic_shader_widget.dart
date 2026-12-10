@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/index.dart';
 import '../utils/shader_utils.dart';
+import 'frame_gate.dart';
 import 'romantic_shader_painter.dart';
 import 'shader_uniforms_builder.dart';
 
@@ -33,8 +34,14 @@ class RomanticShaderWidget extends StatefulWidget {
   ///
   /// Arguments are passed in this order:
   /// `mouseX`, `mouseY`, `cameraOffsetX`, `cameraOffsetY`, `viewportScale`.
-  final Function(double mouseX, double mouseY, double cameraOffsetX,
-      double cameraOffsetY, double viewportScale)? onGestureUpdate;
+  final Function(
+    double mouseX,
+    double mouseY,
+    double cameraOffsetX,
+    double cameraOffsetY,
+    double viewportScale,
+  )?
+  onGestureUpdate;
 
   final double mouseSensitivity;
 
@@ -47,13 +54,19 @@ class RomanticShaderWidget extends StatefulWidget {
   /// Throttles gesture-driven state commits to reduce repaint pressure.
   final Duration gestureThrottleDuration;
 
-  /// Internal shader render scale. Values < 1.0 trade detail for performance.
+  /// Shader render scale relative to the device's physical pixels.
+  ///
+  /// Values < 1.0 render the shader into a smaller offscreen image that is
+  /// scaled up to fill the widget. The GPU shades fewer pixels, so heavy
+  /// shaders run faster at the cost of detail. `iResolution` is the offscreen
+  /// size.
   final double renderScale;
 
-  /// Optional shader time update cap for animated shaders.
+  /// Optional frame rate cap for animated shaders.
   ///
-  /// When set, iTime advances in discrete frame steps (for example, 30 FPS)
-  /// which reduces repaint frequency on high-refresh displays.
+  /// When set (for example, 30), the shader repaints at most that many times
+  /// per second and iTime advances in discrete frame steps. This reduces GPU
+  /// load on high-refresh displays.
   final int? targetFrameRate;
 
   /// Dynamically adjusts internal render scale based on frame timings.
@@ -96,6 +109,7 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late final ShaderUniformsBuilder _uniformsBuilder;
+  late final FrameGate _frameGate;
   double _mouseX = 0.0;
   double _mouseY = 0.0;
   double _cameraOffsetX = 0.0;
@@ -121,6 +135,8 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
       duration: widget.animationDuration,
       vsync: this,
     );
+    _frameGate = FrameGate(_animationController)
+      ..targetFrameRate = widget.targetFrameRate;
     _adaptiveRenderScale = _normalizedRenderScale;
     _shaderTime.start();
     _gestureThrottle.start();
@@ -147,12 +163,14 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
         _fragmentShader == null) {
       _loadShader();
     }
+    _frameGate.targetFrameRate = widget.targetFrameRate;
     if (oldWidget.animationDuration != widget.animationDuration) {
       _animationController.stop();
       _animationController.duration = widget.animationDuration;
     }
 
-    final adaptiveConfigChanged = oldWidget.enableAdaptivePerformance !=
+    final adaptiveConfigChanged =
+        oldWidget.enableAdaptivePerformance !=
             widget.enableAdaptivePerformance ||
         oldWidget.adaptiveFrameBudget != widget.adaptiveFrameBudget ||
         oldWidget.adaptiveAdjustmentInterval !=
@@ -161,7 +179,8 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
       _updateAdaptivePerformanceSubscription();
     }
 
-    final scaleConfigChanged = oldWidget.renderScale != widget.renderScale ||
+    final scaleConfigChanged =
+        oldWidget.renderScale != widget.renderScale ||
         oldWidget.adaptiveMinRenderScale != widget.adaptiveMinRenderScale;
     if (scaleConfigChanged) {
       final nextScale = widget.enableAdaptivePerformance
@@ -185,6 +204,7 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
     _fragmentShader = null;
     _shaderTime.stop();
     _removeAdaptiveTimingsCallbackIfRegistered();
+    _frameGate.dispose();
     _animationController.dispose();
     super.dispose();
   }
@@ -339,10 +359,14 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
     return snappedMicros / Duration.microsecondsPerSecond;
   }
 
-  ShaderUniforms _getFinalUniformValues(Size widgetSize) {
+  ShaderUniforms _getFinalUniformValues(
+    Size widgetSize, {
+    double pointerScale = 1.0,
+  }) {
     final currentCustomFloatKeys = widget.uniforms.floats.keys.toSet();
-    final removedFloatKeys =
-        _appliedCustomFloatKeys.difference(currentCustomFloatKeys);
+    final removedFloatKeys = _appliedCustomFloatKeys.difference(
+      currentCustomFloatKeys,
+    );
     for (final key in removedFloatKeys) {
       _uniformsBuilder.removeFloat(key);
     }
@@ -352,8 +376,9 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
     _appliedCustomFloatKeys = currentCustomFloatKeys;
 
     final currentCustomTextureKeys = widget.uniforms.sampler2Ds.keys.toSet();
-    final removedTextureKeys =
-        _appliedCustomTextureKeys.difference(currentCustomTextureKeys);
+    final removedTextureKeys = _appliedCustomTextureKeys.difference(
+      currentCustomTextureKeys,
+    );
     for (final key in removedTextureKeys) {
       _uniformsBuilder.removeTexture(key);
     }
@@ -368,7 +393,7 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
 
     if (widget.enableGestureControls) {
       _uniformsBuilder
-        ..setMouse(_mouseX, _mouseY)
+        ..setMouse(_mouseX * pointerScale, _mouseY * pointerScale)
         ..setCameraOffset(_cameraOffsetX, _cameraOffsetY)
         ..setViewportScale(_viewportScale);
     } else {
@@ -400,47 +425,51 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
     final effectiveScale = widget.enableAdaptivePerformance
         ? math.min(baseScale, _adaptiveRenderScale)
         : baseScale;
-    final renderSize = Size(
-      (outputSize.width * effectiveScale).clamp(1.0, outputSize.width),
-      (outputSize.height * effectiveScale).clamp(1.0, outputSize.height),
-    );
+    final offscreen = effectiveScale < 0.999;
+    Size? pixelSize;
+    var pointerScale = 1.0;
+    if (offscreen) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      pixelSize = Size(
+        (outputSize.width * dpr * effectiveScale).roundToDouble().clamp(
+          1.0,
+          16384.0,
+        ),
+        (outputSize.height * dpr * effectiveScale).roundToDouble().clamp(
+          1.0,
+          16384.0,
+        ),
+      );
+      pointerScale = outputSize.width > 0
+          ? pixelSize.width / outputSize.width
+          : 1.0;
+    }
 
-    Widget buildPaint(Size paintSize) {
+    Widget buildPaint() {
       return CustomPaint(
-        size: paintSize,
+        size: outputSize,
         painter: RomanticShaderPainter(
           fallbackColor: widget.fallbackColor,
           shader: _fragmentShader!,
-          uniformValues: _getFinalUniformValues(paintSize),
+          uniformValues: _getFinalUniformValues(
+            pixelSize ?? outputSize,
+            pointerScale: pointerScale,
+          ),
           uniformBindings: widget.uniformBindings,
+          offscreenSize: pixelSize,
         ),
       );
     }
 
-    Widget animatedOrStaticPaint(Size paintSize) {
-      if (widget.animationDuration > Duration.zero) {
-        return AnimatedBuilder(
-          animation: _animationController,
-          builder: (context, child) => buildPaint(paintSize),
-        );
-      }
-      return buildPaint(paintSize);
-    }
-
-    if (effectiveScale >= 0.999) {
-      return SizedBox.expand(child: animatedOrStaticPaint(outputSize));
-    }
-
-    return SizedBox.expand(
-      child: FittedBox(
-        fit: BoxFit.fill,
-        child: SizedBox(
-          width: renderSize.width,
-          height: renderSize.height,
-          child: animatedOrStaticPaint(renderSize),
+    if (widget.animationDuration > Duration.zero) {
+      return SizedBox.expand(
+        child: AnimatedBuilder(
+          animation: _frameGate,
+          builder: (context, child) => buildPaint(),
         ),
-      ),
-    );
+      );
+    }
+    return SizedBox.expand(child: buildPaint());
   }
 
   @override
@@ -458,9 +487,7 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
                 : _buildShaderPaintLayer(widgetSize),
 
             if (_fragmentShader != null && widget.child != null)
-              Positioned.fill(
-                child: widget.child!,
-              ),
+              Positioned.fill(child: widget.child!),
 
             // Gesture control overlay
             if (widget.enableGestureControls && _fragmentShader != null)
@@ -469,8 +496,10 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
                   if (event is PointerScrollEvent) {
                     // Zoom in/out with mouse wheel
                     final zoomDelta = event.scrollDelta.dy > 0 ? 0.9 : 1.1;
-                    _viewportScale =
-                        (_viewportScale * zoomDelta).clamp(0.1, 10.0);
+                    _viewportScale = (_viewportScale * zoomDelta).clamp(
+                      0.1,
+                      10.0,
+                    );
                     if (_shouldCommitGestureState()) {
                       setState(() {});
                       _notifyGestureUpdate();
@@ -512,7 +541,8 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
           stack: stackTrace,
           library: 'romantic_shader_widget',
           context: ErrorDescription(
-              'while loading shader ${widget.shaderAssetPath}'),
+            'while loading shader ${widget.shaderAssetPath}',
+          ),
         ),
       );
 

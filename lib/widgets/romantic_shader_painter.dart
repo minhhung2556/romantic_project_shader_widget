@@ -17,11 +17,19 @@ class RomanticShaderPainter extends CustomPainter {
   final ShaderUniforms uniformValues;
   final ShaderUniformBindings uniformBindings;
 
+  /// When set, the shader is rasterized into an offscreen image of this size
+  /// (in pixels) and the image is scaled up to the paint size.
+  ///
+  /// Unlike scaling a widget, this reduces the number of pixels the GPU has to
+  /// shade, which is what makes heavy shaders run faster.
+  final Size? offscreenSize;
+
   const RomanticShaderPainter({
     required this.shader,
     required this.uniformValues,
     required this.fallbackColor,
     required this.uniformBindings,
+    this.offscreenSize,
   });
 
   /// Applies uniform values and draws the shader over the full canvas bounds.
@@ -31,6 +39,30 @@ class RomanticShaderPainter extends CustomPainter {
       return;
     }
 
+    final target = offscreenSize;
+    if (target == null || target.isEmpty) {
+      _paintShader(canvas, size);
+      return;
+    }
+
+    final width = target.width.round().clamp(1, 16384);
+    final height = target.height.round().clamp(1, 16384);
+    final pixelSize = Size(width.toDouble(), height.toDouble());
+    final recorder = ui.PictureRecorder();
+    _paintShader(Canvas(recorder), pixelSize);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    canvas.drawImageRect(
+      image,
+      Offset.zero & pixelSize,
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    image.dispose();
+  }
+
+  void _paintShader(Canvas canvas, Size size) {
     try {
       for (final binding in uniformBindings.floatBindings) {
         final name = binding.name;
@@ -79,6 +111,7 @@ class RomanticShaderPainter extends CustomPainter {
   bool shouldRepaint(RomanticShaderPainter oldDelegate) {
     return oldDelegate.fallbackColor != fallbackColor ||
         oldDelegate.shader != shader ||
+        oldDelegate.offscreenSize != offscreenSize ||
         oldDelegate.uniformValues.version != uniformValues.version ||
         oldDelegate.uniformBindings != uniformBindings;
   }
@@ -90,7 +123,8 @@ class RomanticShaderPainter extends CustomPainter {
     final key = '$type:$name:$index';
     if (_reportedMissingUniforms.add(key)) {
       debugPrint(
-          'RomanticShaderPainter: Missing uniform $type value for binding: $name at index $index');
+        'RomanticShaderPainter: Missing uniform $type value for binding: $name at index $index',
+      );
     }
   }
 
