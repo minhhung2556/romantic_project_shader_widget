@@ -6,7 +6,6 @@
 
 *   `renderScale` now renders the shader into an offscreen image of `size * devicePixelRatio * renderScale` pixels and scales it up. Previously it only scaled the widget, so the GPU still shaded every pixel and the frame rate did not improve. `iResolution` is the offscreen size and pointer coordinates are scaled to match.
 *   `targetFrameRate` now limits how often the shader is repainted, in addition to snapping `iTime`.
-
 *   The gesture overlay now uses `HitTestBehavior.translucent`, so pan and pointer input reaches it even though its child has no size of its own.
 
 ### Tests
