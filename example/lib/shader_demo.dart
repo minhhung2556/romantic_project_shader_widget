@@ -12,9 +12,7 @@ const Map<String, String> _availableShaders = {
   'Liquid Glass': 'assets/generated_shaders/liquid_glass.frag',
 };
 
-const List<String> _sampleTextures = [
-  'assets/textures/sample_bg.jpg',
-];
+const List<String> _sampleTextures = ['assets/textures/sample_bg.jpg'];
 
 const Map<String, Color> _fallbackColorOptions = {
   'Transparent': Colors.transparent,
@@ -45,6 +43,12 @@ class _ShaderDemoState extends State<ShaderDemo> {
   bool _enableAdaptivePerformance = false;
   bool _limitTargetFrameRate = false;
   double _mouseSensitivity = 0.01;
+  double _timeScale = 1.0;
+  double _maxZoom = 10.0;
+  bool _paused = false;
+  bool _invertPan = false;
+  bool _resetOnDoubleTap = true;
+  final RomanticShaderController _shaderController = RomanticShaderController();
   double _renderScale = 1.0;
   double _adaptiveMinRenderScale = 0.5;
   double _adaptiveFrameBudgetMs = 16.0;
@@ -70,9 +74,16 @@ class _ShaderDemoState extends State<ShaderDemo> {
     super.initState();
   }
 
+  @override
+  void dispose() {
+    _shaderController.dispose();
+    super.dispose();
+  }
+
   Future<void> _updateSelectedShader() async {
     debugPrint(
-        '_updateSelectedShader: Starting update for $_selectedShaderAssetPath');
+      '_updateSelectedShader: Starting update for $_selectedShaderAssetPath',
+    );
     setState(() {
       _loading = true;
     });
@@ -80,12 +91,14 @@ class _ShaderDemoState extends State<ShaderDemo> {
     await _loadShaderProperties();
     await _loadShaderUniforms();
     debugPrint(
-        '_updateSelectedShader: Finished loading, setting loading to false');
+      '_updateSelectedShader: Finished loading, setting loading to false',
+    );
     if (_uniformBindings.sampler2DBindings.isNotEmpty &&
         _uniformTextureValues.isEmpty) {
       if (_selectedShaderAssetPath.contains('liquid_glass')) {
-        final texture =
-            _sampleTextures.firstWhere((e) => e.contains('sample_bg'));
+        final texture = _sampleTextures.firstWhere(
+          (e) => e.contains('sample_bg'),
+        );
         final image = await loadImageAsset(texture);
         if (image.isSuccess) {
           setState(() {
@@ -104,12 +117,15 @@ class _ShaderDemoState extends State<ShaderDemo> {
 
   Future<void> _loadShaderUniforms() async {
     debugPrint(
-        '_loadShaderUniforms: Loading uniforms from $_selectedShaderAssetPath');
+      '_loadShaderUniforms: Loading uniforms from $_selectedShaderAssetPath',
+    );
     try {
-      final uniforms =
-          await readShaderUniformsFromAsset(_selectedShaderAssetPath);
+      final uniforms = await readShaderUniformsFromAsset(
+        _selectedShaderAssetPath,
+      );
       debugPrint(
-          '_loadShaderUniforms: Loaded uniforms: ${uniforms.toNamesByType()}');
+        '_loadShaderUniforms: Loaded uniforms: ${uniforms.toNamesByType()}',
+      );
       setState(() {
         _uniformBindings = uniforms;
       });
@@ -123,17 +139,18 @@ class _ShaderDemoState extends State<ShaderDemo> {
 
   Future<void> _loadShaderProperties() async {
     final shaderName = _getShaderName(_selectedShaderAssetPath);
-    final propertiesBaseDir ='assets/generated_properties';
+    final propertiesBaseDir = 'assets/generated_properties';
     debugPrint('_loadShaderProperties: Loading properties for $shaderName');
-    final rawProperties =
-        await loadJsonAsset('$propertiesBaseDir/$shaderName.json');
+    final rawProperties = await loadJsonAsset(
+      '$propertiesBaseDir/$shaderName.json',
+    );
 
     // Supports both legacy flat schema and converter nested schema.
     final dynamic candidateFloats = rawProperties['floats'];
     final Map<String, dynamic> properties =
         candidateFloats is Map<String, dynamic>
-            ? candidateFloats
-            : rawProperties;
+        ? candidateFloats
+        : rawProperties;
 
     final parsedFloatProperties = <String, UniformValue>{};
     for (final entry in properties.entries) {
@@ -157,15 +174,20 @@ class _ShaderDemoState extends State<ShaderDemo> {
 
   void _generateRandomProperties() async {
     setState(() {
-      _uniformFloatValues = _uniformFloatValues.map((k, v) => MapEntry(k,
-          v.copyWith(value: _random.nextDouble() * (v.max - v.min) + v.min)));
+      _uniformFloatValues = _uniformFloatValues.map(
+        (k, v) => MapEntry(
+          k,
+          v.copyWith(value: _random.nextDouble() * (v.max - v.min) + v.min),
+        ),
+      );
     });
   }
 
   void _resetToDefaultProperties() async {
     setState(() {
-      _uniformFloatValues = _uniformFloatValues
-          .map((k, v) => MapEntry(k, v.copyWith(value: v.defaultValue)));
+      _uniformFloatValues = _uniformFloatValues.map(
+        (k, v) => MapEntry(k, v.copyWith(value: v.defaultValue)),
+      );
     });
   }
 
@@ -425,32 +447,86 @@ class _ShaderDemoState extends State<ShaderDemo> {
                 ),
               ),
             const SizedBox(height: 8),
-            buildSlider(
-              'Mouse Sensitivity',
-              _mouseSensitivity,
-              0.0001,
-              1.0,
-              (value) {
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Pause time',
+                style: TextStyle(color: Colors.white),
+              ),
+              value: _paused,
+              onChanged: (value) {
                 setState(() {
-                  _mouseSensitivity = value;
+                  _paused = value;
                 });
               },
             ),
-            buildSlider(
-              'Render Scale',
-              _renderScale,
-              0.1,
-              1.0,
-              (value) {
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Invert pan',
+                style: TextStyle(color: Colors.white),
+              ),
+              value: _invertPan,
+              onChanged: (value) {
                 setState(() {
-                  _renderScale = value;
-                  _adaptiveMinRenderScale = math.min(
-                    _adaptiveMinRenderScale,
-                    value,
-                  );
+                  _invertPan = value;
                 });
               },
             ),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Double tap resets camera',
+                style: TextStyle(color: Colors.white),
+              ),
+              value: _resetOnDoubleTap,
+              onChanged: (value) {
+                setState(() {
+                  _resetOnDoubleTap = value;
+                });
+              },
+            ),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: _shaderController.resetCamera,
+                  child: const Text('Reset camera'),
+                ),
+                TextButton(
+                  onPressed: _shaderController.resetTime,
+                  child: const Text('Reset time'),
+                ),
+              ],
+            ),
+            buildSlider('Time scale', _timeScale, 0.0, 3.0, (value) {
+              setState(() {
+                _timeScale = value;
+              });
+            }),
+            buildSlider('Max zoom', _maxZoom, 1.0, 20.0, (value) {
+              setState(() {
+                _maxZoom = value;
+              });
+            }),
+            buildSlider('Mouse Sensitivity', _mouseSensitivity, 0.0001, 1.0, (
+              value,
+            ) {
+              setState(() {
+                _mouseSensitivity = value;
+              });
+            }),
+            buildSlider('Render Scale', _renderScale, 0.1, 1.0, (value) {
+              setState(() {
+                _renderScale = value;
+                _adaptiveMinRenderScale = math.min(
+                  _adaptiveMinRenderScale,
+                  value,
+                );
+              });
+            }),
             buildSlider(
               'Animation Duration (s)',
               _animationDurationSeconds,
@@ -559,43 +635,47 @@ class _ShaderDemoState extends State<ShaderDemo> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: _uniformBindings.toNamesByType().entries.map((entry) {
-              final type = entry.key;
-              final uniforms = entry.value.map((name) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 1),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
+            children: _uniformBindings
+                .toNamesByType()
+                .entries
+                .map((entry) {
+                  final type = entry.key;
+                  final uniforms = entry.value.map((name) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 1),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              name,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          type,
-                          style: const TextStyle(
-                            color: Colors.lightBlue,
-                            fontSize: 11,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              type,
+                              style: const TextStyle(
+                                color: Colors.lightBlue,
+                                fontSize: 11,
+                              ),
+                              textAlign: TextAlign.right,
+                            ),
                           ),
-                          textAlign: TextAlign.right,
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              });
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: uniforms.toList(growable: false),
-              );
-            }).toList(growable: false),
+                    );
+                  });
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: uniforms.toList(growable: false),
+                  );
+                })
+                .toList(growable: false),
           ),
         ),
         const SizedBox(height: 16),
@@ -622,7 +702,10 @@ class _ShaderDemoState extends State<ShaderDemo> {
       const Text(
         'Gesture Controls:',
         style: TextStyle(
-            color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          color: Colors.white,
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+        ),
       ),
       const SizedBox(height: 16),
       Container(
@@ -681,9 +764,10 @@ Zoom: Scroll or pinch to zoom in/out''',
             const Text(
               'Shader Properties:',
               style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold),
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 16),
             Container(
@@ -695,56 +779,59 @@ Zoom: Scroll or pinch to zoom in/out''',
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: _uniformFloatValues.entries.map((entry) {
-                  final propertyName = entry.key;
-                  final propertyData = entry.value;
+                children: _uniformFloatValues.entries
+                    .map((entry) {
+                      final propertyName = entry.key;
+                      final propertyData = entry.value;
 
-                  final defaultVal = propertyData.defaultValue;
-                  final minVal = propertyData.min;
-                  final maxVal = propertyData.max;
-                  final val = propertyData.value;
-                  final valueText =
-                      '${val.toStringAsFixed(2)} [default:${defaultVal.toStringAsFixed(2)}, min:${minVal.toStringAsFixed(2)}, max:${maxVal.toStringAsFixed(2)}]';
+                      final defaultVal = propertyData.defaultValue;
+                      final minVal = propertyData.min;
+                      final maxVal = propertyData.max;
+                      final val = propertyData.value;
+                      final valueText =
+                          '${val.toStringAsFixed(2)} [default:${defaultVal.toStringAsFixed(2)}, min:${minVal.toStringAsFixed(2)}, max:${maxVal.toStringAsFixed(2)}]';
 
-                  if (_controlsEnabled) {
-                    return buildSlider(propertyName, val, minVal, maxVal,
-                        (customValue) {
-                      setState(() {
-                        _uniformFloatValues[propertyName] =
-                            entry.value.copyWith(value: customValue);
-                      });
-                    });
-                  }
+                      if (_controlsEnabled) {
+                        return buildSlider(propertyName, val, minVal, maxVal, (
+                          customValue,
+                        ) {
+                          setState(() {
+                            _uniformFloatValues[propertyName] = entry.value
+                                .copyWith(value: customValue);
+                          });
+                        });
+                      }
 
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 1),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            propertyName,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 1),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                propertyName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            valueText,
-                            style: const TextStyle(
-                              color: Colors.lightBlue,
-                              fontSize: 11,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                valueText,
+                                style: const TextStyle(
+                                  color: Colors.lightBlue,
+                                  fontSize: 11,
+                                ),
+                                textAlign: TextAlign.right,
+                              ),
                             ),
-                            textAlign: TextAlign.right,
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                }).toList(growable: false),
+                      );
+                    })
+                    .toList(growable: false),
               ),
             ),
           ],
@@ -778,28 +865,37 @@ Zoom: Scroll or pinch to zoom in/out''',
                 uniforms: _buildShaderUniforms(),
                 fallbackColor: _selectedFallbackColor,
                 enableGestureControls: _enableGestureControls,
-                onGestureUpdate: (
-                  mouseX,
-                  mouseY,
-                  cameraOffsetX,
-                  cameraOffsetY,
-                  viewportScale,
-                ) {
-                  setState(() {
-                    _gestureMouseX = mouseX;
-                    _gestureMouseY = mouseY;
-                    _gestureCameraOffsetX = cameraOffsetX;
-                    _gestureCameraOffsetY = cameraOffsetY;
-                    _gestureViewportScale = viewportScale;
-                  });
-                },
+                controller: _shaderController,
+                timeScale: _timeScale,
+                paused: _paused,
+                invertPan: _invertPan,
+                maxZoom: _maxZoom,
+                resetOnDoubleTap: _resetOnDoubleTap,
+                pauseWhenInactive: true,
+                onGestureUpdate:
+                    (
+                      mouseX,
+                      mouseY,
+                      cameraOffsetX,
+                      cameraOffsetY,
+                      viewportScale,
+                    ) {
+                      setState(() {
+                        _gestureMouseX = mouseX;
+                        _gestureMouseY = mouseY;
+                        _gestureCameraOffsetX = cameraOffsetX;
+                        _gestureCameraOffsetY = cameraOffsetY;
+                        _gestureViewportScale = viewportScale;
+                      });
+                    },
                 uniformBindings: _uniformBindings,
                 mouseSensitivity: _mouseSensitivity,
                 animationDuration: _animationDuration,
                 gestureThrottleDuration: _gestureThrottleDuration,
                 renderScale: _renderScale,
-                targetFrameRate:
-                    _limitTargetFrameRate ? _targetFrameRate : null,
+                targetFrameRate: _limitTargetFrameRate
+                    ? _targetFrameRate
+                    : null,
                 enableAdaptivePerformance: _enableAdaptivePerformance,
                 adaptiveFrameBudget: _adaptiveFrameBudget,
                 adaptiveMinRenderScale: _adaptiveMinRenderScale,
@@ -907,10 +1003,7 @@ Zoom: Scroll or pinch to zoom in/out''',
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: _buildControlsList()),
-                Expanded(
-                  flex: 2,
-                  child: _buildShaderDisplayPanel(),
-                ),
+                Expanded(flex: 2, child: _buildShaderDisplayPanel()),
               ],
             );
           }
