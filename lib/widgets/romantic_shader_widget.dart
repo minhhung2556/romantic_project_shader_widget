@@ -509,6 +509,7 @@ class _RomanticShaderWidgetState extends State<RomanticShaderWidget>
                 child: MouseRegion(
                   onHover: _handlePointerHover,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
                     onScaleStart: _handleScaleStart,
                     onScaleUpdate: _handleScaleUpdate,
                     onScaleEnd: _handleScaleEnd,
