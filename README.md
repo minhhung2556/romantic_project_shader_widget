@@ -113,6 +113,10 @@ Generated property files describe float uniforms and samplers:
 }
 ```
 
+## Ready-made shaders
+
+A collection of converted shaders with previews, authors and licenses is available in [romantic_project_shader_files](https://github.com/minhhung2556/romantic_project_shader_files). Download the `.frag` files you need and declare them under `flutter: shaders:`. Most of them are CC BY-NC-SA, so check each license before you use one.
+
 ## Customization
 
 ### RomanticShaderWidget
@@ -129,8 +133,8 @@ Generated property files describe float uniforms and samplers:
 | `mouseSensitivity` | `double` | `0.02` | Gesture sensitivity; higher is faster. |
 | `animationDuration` | `Duration` | `Duration.zero` | Repeating animation duration; zero disables it. |
 | `gestureThrottleDuration` | `Duration` | `16 ms` | Throttles gesture-driven state commits. |
-| `renderScale` | `double` | `1.0` | Internal render scale; below 1.0 trades detail for performance. |
-| `targetFrameRate` | `int?` | `null` | Caps `iTime` updates to discrete frame steps. |
+| `renderScale` | `double` | `1.0` | Renders the shader into an offscreen image of `size * devicePixelRatio * renderScale` pixels and scales it up. Below 1.0 the GPU shades fewer pixels, which speeds up heavy shaders at the cost of detail. |
+| `targetFrameRate` | `int?` | `null` | Caps how often the shader is repainted (frames per second) and snaps `iTime` to the same steps. `null` repaints on every frame. |
 | `enableAdaptivePerformance` | `bool` | `false` | Adjusts render scale from frame timings. |
 | `adaptiveFrameBudget` | `Duration` | `16 ms` | Frame budget for adaptive scaling. |
 | `adaptiveMinRenderScale` | `double` | `0.5` | Lower bound for adaptive scaling. |
