@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/shader_uniform_names.dart';
 import '../domain/shader_uniforms.dart';
 
 /// Paints a [ui.FragmentShader] using explicit float and sampler bindings.
@@ -24,12 +25,27 @@ class RomanticShaderPainter extends CustomPainter {
   /// shade, which is what makes heavy shaders run faster.
   final Size? offscreenSize;
 
+  /// Sampling quality used when the offscreen image is scaled to the paint
+  /// size. Ignored when [offscreenSize] is `null`.
+  final FilterQuality filterQuality;
+
+  /// Names of the built-in uniforms, used to flip the pointer Y axis.
+  final ShaderUniformNames uniformNames;
+
+  /// When `true`, a binding without a value is an error: it is reported
+  /// through [FlutterError.reportError] and [fallbackColor] is painted.
+  /// When `false`, it is only reported once in debug mode.
+  final bool strictUniforms;
+
   const RomanticShaderPainter({
     required this.shader,
     required this.uniformValues,
     required this.fallbackColor,
     required this.uniformBindings,
     this.offscreenSize,
+    this.filterQuality = FilterQuality.low,
+    this.uniformNames = const ShaderUniformNames(),
+    this.strictUniforms = false,
   });
 
   /// Applies uniform values and draws the shader over the full canvas bounds.
@@ -57,7 +73,7 @@ class RomanticShaderPainter extends CustomPainter {
       image,
       Offset.zero & pixelSize,
       Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.low,
+      Paint()..filterQuality = filterQuality,
     );
     image.dispose();
   }
@@ -71,6 +87,8 @@ class RomanticShaderPainter extends CustomPainter {
 
         if (value != null) {
           shader.setFloat(index, _resolveFloatValue(name, value));
+        } else if (strictUniforms) {
+          throw StateError('Missing float uniform value for "$name"');
         } else {
           _reportMissingUniformOnce('float', name, index);
         }
@@ -82,6 +100,8 @@ class RomanticShaderPainter extends CustomPainter {
         final value = uniformValues.sampler2Ds[name];
         if (value != null) {
           shader.setImageSampler(index, value);
+        } else if (strictUniforms) {
+          throw StateError('Missing sampler2D uniform value for "$name"');
         } else {
           _reportMissingUniformOnce('sampler2D', name, index);
         }
@@ -112,6 +132,9 @@ class RomanticShaderPainter extends CustomPainter {
     return oldDelegate.fallbackColor != fallbackColor ||
         oldDelegate.shader != shader ||
         oldDelegate.offscreenSize != offscreenSize ||
+        oldDelegate.filterQuality != filterQuality ||
+        oldDelegate.uniformNames != uniformNames ||
+        oldDelegate.strictUniforms != strictUniforms ||
         oldDelegate.uniformValues.version != uniformValues.version ||
         oldDelegate.uniformBindings != uniformBindings;
   }
@@ -129,8 +152,8 @@ class RomanticShaderPainter extends CustomPainter {
   }
 
   double _resolveFloatValue(String name, double value) {
-    if (name == CommonUniformNames.iMouseY) {
-      final resolutionY = uniformValues.floats[CommonUniformNames.iResolutionY];
+    if (name == uniformNames.mouseY) {
+      final resolutionY = uniformValues.floats[uniformNames.resolutionY];
       if (resolutionY != null) {
         return resolutionY - value;
       }
